@@ -72,20 +72,16 @@ export async function parseOutputRedirection(
 async function getOutputRedirectionFileName(fileName: string, force: boolean, baseName: models.PathLike) {
   let file = await toAbsoluteFileName(fileName, baseName);
 
-  if (!force) {
-    if (await fileProvider.exists(file)) {
-      const dotIndex = fileName.lastIndexOf('.');
-      if (dotIndex > 0 && dotIndex < fileName.length - 2) {
-        const path = fileName.slice(0, dotIndex);
-        const extension = fileName.slice(dotIndex + 1);
-        let index = 1;
-
-        file = await toAbsoluteFileName(`${path}-${index}.${extension}`, baseName);
-        while (await fileProvider.exists(file)) {
-          file = await toAbsoluteFileName(`${path}-${index++}.${extension}`, baseName);
-        }
-      }
-    }
+  if (!force && (await fileProvider.exists(file))) {
+    const nameStart = Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\')) + 1;
+    const dot = fileName.lastIndexOf('.');
+    const split = dot > nameStart && dot < fileName.length - 1 ? dot : fileName.length;
+    const stem = fileName.slice(0, split);
+    const extension = fileName.slice(split);
+    let index = 1;
+    do {
+      file = await toAbsoluteFileName(`${stem}-${index++}${extension}`, baseName);
+    } while (await fileProvider.exists(file));
   }
   return file;
 }
